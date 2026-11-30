@@ -1,3 +1,13 @@
+"""Train and evaluate the communication-pattern classifier.
+
+Run this module from ``model/manipulation_detector``:
+
+``python -m src.train --data data/sample.csv --output models``
+
+The module validates a labeled UTF-8 CSV, performs a reproducible stratified
+split, trains the shared pipeline, and writes model artifacts to disk.
+"""
+
 import argparse
 import csv
 import json
@@ -10,6 +20,21 @@ from .model import LABELS, DataPreprocessor, build_model
 
 
 def train(data_path: Path, output_dir: Path, test_size: float = 0.25):
+    """Validate labeled data, train the pipeline, and save evaluation artifacts.
+
+    Args:
+        data_path: UTF-8 CSV containing ``text`` and ``label`` columns.
+        output_dir: Directory in which to write ``model.joblib`` and
+            ``evaluation.json``.
+        test_size: Fraction of rows reserved for the reproducible test split.
+
+    Raises:
+        ValueError: If the CSV is missing required data, labels, or enough
+            examples for a stratified split.
+
+    The random split is not a person- or conversation-grouped evaluation.
+    Related messages must be kept together in real research experiments.
+    """
     with data_path.open(encoding='utf-8-sig', newline='') as stream:
         rows = list(csv.DictReader(stream))
     if not rows or not {'text', 'label'}.issubset(rows[0]):

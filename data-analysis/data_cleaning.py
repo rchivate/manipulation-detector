@@ -1,7 +1,15 @@
+"""Clean raw manipulation-conversation JSONL data.
+
+The source file is loaded as line-delimited JSON, each speaker/message pair is
+combined into one conversation, duplicate conversations are removed, and the
+cleaned result is written as a CSV for later exploratory analysis.
+"""
+
 import pandas as pd
 import re
 
-# Load dataset
+# Load one JSON object per line. The script expects the Kaggle-style
+# manipulational_conversation.jsonl file in the current working directory.
 df = pd.read_json("manipulational_conversation.jsonl", lines=True)
 
 print("Original shape:", df.shape)
@@ -15,8 +23,15 @@ print("\nDuplicate conversations:")
 print(df.duplicated(subset=["conversation_id"]).sum())
 
 
-# Combine all messages into one conversation
 def combine_messages(messages):
+    """Combine a message list into speaker-prefixed text.
+
+    Args:
+        messages: A list of dictionaries containing ``speaker`` and ``text``.
+
+    Returns:
+        One whitespace-separated conversation string.
+    """
     texts = []
 
     for message in messages:
@@ -31,8 +46,8 @@ def combine_messages(messages):
 df["conversation_text"] = df["messages"].apply(combine_messages)
 
 
-# Basic text cleaning
 def clean_text(text):
+    """Normalize whitespace and remove surrounding whitespace."""
     text = str(text)
 
     # Remove extra spaces

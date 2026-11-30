@@ -1,3 +1,10 @@
+"""Create and print exploratory visualizations for cleaned conversation data.
+
+The charts summarize overall manipulation distribution, manipulation types,
+context types, and manipulation patterns across contexts. Figures are both
+displayed and saved beside this script.
+"""
+
 import pandas as pd
 import matplotlib.pyplot as plt
 

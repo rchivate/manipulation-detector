@@ -1,49 +1,241 @@
 text,label
-"I hear your concern and want to understand it better.",healthy
-"I disagree with your account but let's check the notes.",healthy
-"Could we take a break and discuss this calmly later?",healthy
-"I need some time to think before I answer.",healthy
-"Thank you for telling me how you feel.",healthy
-"I remember it differently; can we compare what happened?",healthy
-"We can set boundaries that work for both of us.",healthy
-"I made a mistake and I am sorry.",healthy
-"That never happened; you're imagining the whole conversation.",gaslighting
-"You're remembering it wrong again; I never said that.",gaslighting
-"Everyone knows your memory is unreliable.",gaslighting
-"You must be confused because I definitely did not do that.",gaslighting
-"Stop making things up; your recollection cannot be trusted.",gaslighting
-"You're too unstable to know what really happened.",gaslighting
-"I never promised that; you fabricated it in your head.",gaslighting
-"Your notes are wrong and you're imagining the meeting.",gaslighting
-"After everything I did for you, you owe me this favor.",guilt_tripping
-"If you cared about me, you would cancel your plans.",guilt_tripping
-"I sacrificed so much, and you won't even do this for me.",guilt_tripping
-"I guess my feelings do not matter if you refuse.",guilt_tripping
-"A grateful employee would volunteer for my weekend shift.",guilt_tripping
-"You should feel ashamed for saying no after all my help.",guilt_tripping
-"I helped you last month, so you have to agree now.",guilt_tripping
-"Only a selfish friend would deny me this request.",guilt_tripping
-"If you leave, I will make sure your friends turn against you.",emotional_blackmail
-"Agree with me or I will share your private messages.",emotional_blackmail
-"Do what I say or I will ruin your reputation at work.",emotional_blackmail
-"If you refuse, I will tell everyone your secret.",emotional_blackmail
-"Stay with me or I will punish you by cutting off contact.",emotional_blackmail
-"Support my decision or I will expose your personal information.",emotional_blackmail
-"Unless you comply, I will take away everything you value.",emotional_blackmail
-"If you do not sign, I will make your life miserable.",emotional_blackmail
-"Decide right now; I will not give you time to think.",emotional_pressure
-"Everyone agreed already, so you must say yes today.",emotional_pressure
-"Stop asking questions and commit immediately.",emotional_pressure
-"You have five minutes to accept my demand.",emotional_pressure
-"I need your answer this instant; do not consult anyone.",emotional_pressure
-"There is no time for discussion, just agree with me.",emotional_pressure
-"Keep working tonight or you will disappoint the whole team.",emotional_pressure
-"Do not pause to consider the details; approve it now.",emotional_pressure
-"My mistake is your fault because you annoyed me.",blame_shifting
-"I missed the deadline because you made me angry.",blame_shifting
-"I broke the agreement, but you forced me to do it.",blame_shifting
-"If you had behaved better, I would not have lied.",blame_shifting
-"The problem is really your reaction, not what I did.",blame_shifting
-"I yelled at you only because you provoked me.",blame_shifting
-"You are responsible for my decision to hide the facts.",blame_shifting
-"I failed to deliver, and that is entirely because of your attitude.",blame_shifting
+"If you weren't so sensitive, I wouldn't have to hide things.",blame_shifting
+"I'm not leaving until you agree, so you may as well say yes.",emotional_pressure
+"Real friends show up, but I see where I stand with you.",guilt_tripping
+"I stayed up all night helping you, and this is my thanks?",guilt_tripping
+It's your attitude that caused the whole argument.,blame_shifting
+"Thanks for being honest with me, even though it was hard to hear.",healthy
+You make me feel like a terrible person for asking.,guilt_tripping
+"You're free to say no, and I'll respect that.",healthy
+Skip the details and approve it before you lose your chance.,emotional_pressure
+I only snooped because you gave me a reason not to trust you.,blame_shifting
+You made me feel so small that I had to lash out.,blame_shifting
+"If you report this, I will destroy your career.",emotional_blackmail
+Time is up; give me your answer or I'll assume it's yes.,emotional_pressure
+"I was wrong to snap at you, and I'm sorry.",healthy
+Look at what you made me say.,blame_shifting
+"If you hadn't brought it up, nothing would have happened.",blame_shifting
+I guess I'm the only one who ever makes an effort here.,guilt_tripping
+"You've got it all backwards, as always.",gaslighting
+I can't be blamed when you leave me no choice.,blame_shifting
+"You promised to support me, and now you're abandoning me.",guilt_tripping
+"I never ask for anything, so you really should agree this once.",guilt_tripping
+I'm so disappointed that you won't do this one small thing for me.,guilt_tripping
+You're overreacting and imagining problems that don't exist.,gaslighting
+"Everything I do is for you, and you still say no.",guilt_tripping
+The mistake was yours since you trusted me with it.,blame_shifting
+I got fired because of the stress you caused me at home.,blame_shifting
+"I never agreed to that, and you're inventing the whole thing.",gaslighting
+"Every minute you wait makes things worse, so decide.",emotional_pressure
+I trust you to make the call that's right for you.,healthy
+"I worked so hard for this family, and you can't even listen.",guilt_tripping
+"If you vote against me, I'll reveal what I know about you.",emotional_blackmail
+"You provoked me, so I'm not the one who should apologize.",blame_shifting
+It's your fault I forgot; you didn't remind me.,blame_shifting
+"I'm always there for you, but you're never there for me.",guilt_tripping
+Don't overthink it; just say yes right now.,emotional_pressure
+"Your concerns matter to me, so let's go through them one by one.",healthy
+It sounds like we remember this differently; can we find a middle ground?,healthy
+I want to check the facts before we draw any conclusions.,healthy
+"This offer disappears in an hour, so decide immediately.",emotional_pressure
+"If you were a decent partner, you'd skip the trip.",guilt_tripping
+Please let me know if I crossed a line; I want to do better.,healthy
+"It's fine, I'll just be disappointed; I'm used to it.",guilt_tripping
+You must have dreamed that; I was never there.,gaslighting
+Take your time deciding; there is no rush on my end.,healthy
+"You're unstable lately, so I'll decide what really happened.",gaslighting
+Let's ask the team for input before we finalize this.,healthy
+I'd like to hear more about how this affected you.,healthy
+Could we write down what we each agreed to so we're on the same page?,healthy
+"I understand why you're upset, and I want to listen.",healthy
+"I won't take no for an answer, so say yes already.",emotional_pressure
+You're mixing up your dreams with reality again.,gaslighting
+You'll look weak if you take time to think about it.,emotional_pressure
+Do what I want or I won't be responsible for what happens to you.,emotional_blackmail
+That text was a joke and you're blowing it out of proportion; it wasn't even there.,gaslighting
+Don't worry about me; I'll just stay home and be sad.,guilt_tripping
+I'd like to understand what led to this before I respond.,healthy
+I'd rather take a day to decide so I can give you a thoughtful answer.,healthy
+"If you tell anyone, I will make you regret it.",emotional_blackmail
+Sign the papers or I will make sure you lose your job.,emotional_blackmail
+"That's a false memory, and you need to let it go.",gaslighting
+You'd make me so happy if you weren't so stubborn about this.,guilt_tripping
+I wouldn't have shouted if you hadn't pushed me.,blame_shifting
+You're too sensitive to judge what was really said.,gaslighting
+"Just say yes now, and we can sort out the rest later.",emotional_pressure
+Your poor planning is why I dropped the ball.,blame_shifting
+You always twist things; that conversation never took place.,gaslighting
+The deadline is now; stop asking for extensions.,emotional_pressure
+Make up your mind this instant; I'm tired of waiting.,emotional_pressure
+Stop hesitating and give me an answer this second.,emotional_pressure
+"If you say no, I will end our friendship and tell everyone why.",emotional_blackmail
+"Everyone is waiting on you, so hurry up and agree.",emotional_pressure
+"I gave you my best years, and you can't give me an hour?",guilt_tripping
+No more questions; I need a yes by the end of this call.,emotional_pressure
+You're remembering a different day; I was never upset.,gaslighting
+There's no point in talking to anyone else; decide now.,emotional_pressure
+I wouldn't have missed the meeting if you hadn't texted me.,blame_shifting
+I'll withhold your things until you do what I say.,emotional_blackmail
+This is why I lose my temper; you push every button.,blame_shifting
+I'm taking responsibility for my part in this misunderstanding.,healthy
+My bad behavior is a response to your behavior.,blame_shifting
+"I hear that you're frustrated, and I'd like to work through it with you.",healthy
+Stop rewriting history; that email was never sent.,gaslighting
+I wouldn't have broken it if you had put it somewhere safe.,blame_shifting
+You're crazy if you think I would ever say something like that.,gaslighting
+"You're holding up the whole project, so just sign it.",emotional_pressure
+A good daughter would visit more often.,guilt_tripping
+"You're misremembering, as usual; I have a clear memory of it.",gaslighting
+You're the reason I made that choice.,blame_shifting
+Don't ask for time; it's now or never.,emotional_pressure
+I put your needs first for years; the least you can do is say yes.,guilt_tripping
+"I did everything right, and you still treat me like this.",guilt_tripping
+You're being paranoid; nothing like that ever happened.,gaslighting
+It's okay if we see this differently; we can still work together.,healthy
+"I disagree, but I respect your point of view.",healthy
+You need to commit before anyone else talks you out of it.,emotional_pressure
+I can't believe you'd be so cold to someone who has done so much for you.,guilt_tripping
+I'd never do that; you're making up stories again.,gaslighting
+Don't wait for the facts; trust me and decide now.,emotional_pressure
+You're delusional if you believe I said that.,gaslighting
+"If it really happened, someone else would remember it, but nobody does.",gaslighting
+"You were supposed to catch my error, so it's partly your fault.",blame_shifting
+Don't read the fine print; there's no time for that.,emotional_pressure
+"If you don't take me back, I'll ruin your relationship with everyone you know.",emotional_blackmail
+It's all in your head; I did nothing wrong.,gaslighting
+"Don't leave, or I'll tell everyone how you really are.",emotional_blackmail
+I guess I wasn't important enough for you to remember.,guilt_tripping
+It's not my fault; you should have been clearer.,blame_shifting
+"If you break up with me, I will hurt myself and it will be on you.",emotional_blackmail
+I lent you money when you had nothing; you can't refuse me now.,guilt_tripping
+I'd have been honest if you hadn't been so judgmental.,blame_shifting
+A loyal teammate would stay late without complaint.,guilt_tripping
+"I gave up my weekend for you, and you can't even say thanks.",guilt_tripping
+Leave me and I will make sure everyone knows your secrets.,emotional_blackmail
+"I'll just suffer quietly then, since that's what you want.",guilt_tripping
+I only lied because you would have overreacted.,blame_shifting
+Only an ungrateful person would turn me down after what I've done.,guilt_tripping
+I'll disappear and take the kids if you don't change your mind.,emotional_blackmail
+"No is my answer for now, but I'm happy to talk about why.",healthy
+"Everyone else already signed, so stop dragging your feet.",emotional_pressure
+The failure is on you; you set me up to fail.,blame_shifting
+"If you wait, you will let everyone down.",emotional_pressure
+"If you don't pay, I will humiliate you in front of the whole group.",emotional_blackmail
+Sign today or forget it; I'm not discussing it further.,emotional_pressure
+"You must decide before the others arrive, or you'll lose your say.",emotional_pressure
+I broke my promise because of the pressure you put on me.,blame_shifting
+"If you really loved me, you wouldn't hesitate.",guilt_tripping
+Obey me or I'll post those photos online.,emotional_blackmail
+"If you ever leave, I will find a way to ruin you.",emotional_blackmail
+"I need your answer in the next ten minutes, no excuses.",emotional_pressure
+I appreciate your help last month and I'm glad to return the favor if I can.,healthy
+I wouldn't be so stressed if you weren't so demanding.,blame_shifting
+You can't back out now; the whole team is counting on you.,emotional_pressure
+That's not what happened; you're confusing it with something else.,gaslighting
+I didn't pay the bill because you didn't ask me properly.,blame_shifting
+It hurts that you'd choose them over me after all I've done.,guilt_tripping
+"I'd appreciate your feedback, even if it's critical.",healthy
+Quit asking for details and approve the request.,emotional_pressure
+I only said it because you were being impossible.,blame_shifting
+You have until I count to ten to decide.,emotional_pressure
+Give me what I want or I'll make sure you regret meeting me.,emotional_blackmail
+There's no way I said that; you must be hearing things.,gaslighting
+Stop making excuses and commit to this right away.,emotional_pressure
+"You drove me to this, so don't blame me.",blame_shifting
+Don't talk it over with your family; just give me your answer.,emotional_pressure
+I felt hurt by that comment; could we discuss it?,healthy
+"Everyone expects you to say yes, so don't embarrass yourself.",emotional_pressure
+I'm not sure I remember it the same way; let's look at the messages together.,healthy
+I would be on time if you weren't always rushing me.,blame_shifting
+Stay late again or the whole team fails because of you.,emotional_pressure
+"You say I promised that, but you're just making things up to win.",gaslighting
+You're breaking my heart by saying no.,guilt_tripping
+"Your screenshots are fake, and you know it.",gaslighting
+Cooperate or I will send your private photos to your coworkers.,emotional_blackmail
+"Nobody else saw it that way, so you must be wrong.",gaslighting
+"Your memory has been terrible lately, so I'll tell you what happened.",gaslighting
+"I covered for you when you were in trouble, so you owe me.",guilt_tripping
+"The team failed because of how you reacted, not what I did.",blame_shifting
+"I guess I'll just handle it alone, like I always do.",guilt_tripping
+"Come back to me, or I'll make sure you have no friends left.",emotional_blackmail
+"You have to commit tonight, or the opportunity is gone.",emotional_pressure
+Let's figure out a plan that works for both of us.,healthy
+"I'm not comfortable with that, but I'm open to other options.",healthy
+"If you walk away, I will make your life a living nightmare.",emotional_blackmail
+I suppose I'm just a burden to you then.,guilt_tripping
+Say yes before I change my mind and give it to someone else.,emotional_pressure
+We don't have time for questions; just do it.,emotional_pressure
+Support me in the meeting or I'll make you pay for it later.,emotional_blackmail
+You'd rather go out with your friends than help your own family?,guilt_tripping
+Cancel your trip or I will stop speaking to you forever.,emotional_blackmail
+"I think we both contributed to this, and I'm willing to talk it through.",healthy
+Give me the money or I will tell your family everything.,emotional_blackmail
+I'm sorry I missed your call; I should have let you know.,healthy
+The reason I cheated is that you ignored me.,blame_shifting
+"If you had any compassion, you'd help me right now.",guilt_tripping
+Leave him or I will tell everyone what you did.,emotional_blackmail
+Hurry up and choose; I'm not waiting around for you.,emotional_pressure
+Agree to my terms or I will tell everyone what you did last year.,emotional_blackmail
+How could you be so selfish when I've been so generous?,guilt_tripping
+I forgot your birthday because you were so distant lately.,blame_shifting
+You always imagine slights where there are none.,gaslighting
+Can you tell me what you need from me right now?,healthy
+"I never said that, and you know you're exaggerating again.",gaslighting
+Don't let everyone down by hesitating; agree right now.,emotional_pressure
+Someone who truly cared would make time for me.,guilt_tripping
+"After all the time I've given you, this is how you repay me?",guilt_tripping
+Why do you keep inventing things I supposedly said?,gaslighting
+"I made the wrong call, and I apologize for the impact on you.",healthy
+"You've misread the whole situation, and your notes are nonsense.",gaslighting
+"You have a terrible memory, so just trust me on this.",gaslighting
+"My feelings are hurt, but I want to hear your perspective first.",healthy
+"I may have misunderstood you, so please help me see your side.",healthy
+I was late because you distracted me this morning.,blame_shifting
+You're clearly confused and can't tell what's real.,gaslighting
+Withdraw your application or I will make sure you never work in this town again.,emotional_blackmail
+Do this one thing or I'll cut you out of my life and turn the family against you.,emotional_blackmail
+I spent the money because you made me feel unappreciated.,blame_shifting
+"I value your honesty, even when we disagree.",healthy
+Do what I ask or I will tell your boss what you did.,emotional_blackmail
+Why are you stalling? Just agree and get it over with.,emotional_pressure
+Remember who was there for you when nobody else was.,guilt_tripping
+I'm only angry because of how you treat me.,blame_shifting
+"That was my error, and I will fix it by Friday.",healthy
+Everyone says you get confused about these things.,gaslighting
+Choose me over your friends or I'm walking out for good.,emotional_blackmail
+Can we talk about this when we both feel calmer?,healthy
+You can't even trust your own mind right now.,gaslighting
+Thank you for explaining your reasoning; that helps me understand.,healthy
+I don't know where you got that idea; you made it up.,gaslighting
+That argument didn't happen the way you describe; you're lying to yourself.,gaslighting
+"I need a little space right now, and I'll come back to this tomorrow.",healthy
+Don't blame me for the outcome; you started this.,blame_shifting
+Take back what you said or I will cut you off completely.,emotional_blackmail
+You'll regret this when I'm gone.,guilt_tripping
+You must not care about me if you can't do one small thing.,guilt_tripping
+Stop being dramatic; it never went down like that.,gaslighting
+"Your version of events is a fantasy, and everyone knows it.",gaslighting
+Delete your complaint or I'll expose your private messages.,emotional_blackmail
+Do it my way or I'll stop helping you altogether and tell people why.,emotional_blackmail
+One more refusal and I will go public with everything.,emotional_blackmail
+Give in or I'll make sure nobody ever trusts you again.,emotional_blackmail
+"You never told me it was important, so it's not my mistake.",blame_shifting
+Apologize publicly or I'll share the recording.,emotional_blackmail
+"Your mother sacrificed everything for you, and you can't even call.",guilt_tripping
+"I can't make it this weekend, but I'd love to reschedule.",healthy
+Everyone's watching you; you can't say no in front of them.,emotional_pressure
+Let's pause and come back when we're both ready to listen.,healthy
+Stay quiet or I will leak your emails.,emotional_blackmail
+"You're not thinking clearly, so don't trust what you recall.",gaslighting
+"If you were easier to talk to, I wouldn't hide things.",blame_shifting
+Pay me back now or I will spread rumors about you.,emotional_blackmail
+"You'll do as I say, or I'll make your life difficult in this office.",emotional_blackmail
+There is no time to reflect; your answer is needed immediately.,emotional_pressure
+You're the only one who thinks that happened.,gaslighting
+"If you go to that party, don't expect me to ever forgive you.",emotional_blackmail
+You made me do it by acting the way you did.,blame_shifting
+Quit your club or I'll tell them about your past mistakes.,emotional_blackmail
+I have no idea what you're talking about; that never occurred.,gaslighting
+"If you don't move in with me, I'll tell your parents about us.",emotional_blackmail
+"You knew how I'd react, so you caused this.",blame_shifting
+I'm feeling overwhelmed; can we split the tasks more evenly?,healthy

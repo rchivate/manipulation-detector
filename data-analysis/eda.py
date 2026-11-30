@@ -1,3 +1,9 @@
+"""Inspect the raw conversation dataset and summarize its structure.
+
+This script is useful as a first pass before cleaning or plotting: it prints
+the shape, columns, types, missing values, and category distributions.
+"""
+
 import pandas as pd
 
 df = pd.read_json("manipulational_conversation.jsonl", lines=True)

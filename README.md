@@ -32,6 +32,8 @@ The project includes a Python model, a FastAPI text interface, a CSV prediction 
 - [Choose an Interface](#choose-an-interface)
 - [CSV Format](#csv-format)
 - [Model Training](#model-training)
+- [End-to-End Tutorial](#end-to-end-tutorial)
+- [Major Classes and Functions](#major-classes-and-functions)
 - [Prediction Output](#prediction-output)
 - [Configuration](#configuration)
 - [Project Structure](#project-structure)
@@ -218,6 +220,11 @@ Rules:
 
 The bundled sample is `model/manipulation_detector/data/sample.csv`.
 
+An additional balanced upload example is available at
+`model/manipulation_detector/data/manipulation-sample.csv`. It contains 48 rows,
+with 8 examples for each of the six patterns. The website offers download and
+"load into workspace" actions for both CSV files.
+
 ## Model Training
 
 Train the bundled synthetic dataset:
@@ -248,6 +255,167 @@ The training script:
 3. Creates a stratified 75/25 train/test split with a fixed random seed
 4. Trains unigram/bigram TF-IDF features with balanced logistic regression
 5. Saves the model and evaluation report
+
+## End-to-End Tutorial
+
+The following example assumes you are starting from the repository root and have activated the Python virtual environment.
+
+### Tutorial 1: Train and evaluate
+
+1. Enter the Python project:
+
+   ```powershell
+   cd model/manipulation_detector
+   ```
+
+2. Confirm that the sample data contains `text` and `label` columns:
+
+   ```powershell
+   Get-Content data/sample.csv -Head 6
+   ```
+
+3. Train the included demo model:
+
+   ```powershell
+   python -m src.train --data data/sample.csv --output models
+   ```
+
+4. Inspect the saved evaluation report:
+
+   ```powershell
+   python -m json.tool models/evaluation.json
+   ```
+
+   Look at `classification_report` for precision, recall, and F1, and compare the diagonal values in `confusion_matrix` to the off-diagonal values. The bundled 240-row dataset is larger but is still synthetic and should not be treated as real-world validation.
+
+### Tutorial 2: Make a single prediction
+
+From `model/manipulation_detector`, run:
+
+```powershell
+python -m src.predict "That never happened; you are imagining the whole conversation." --threshold 0.25
+```
+
+The JSON output identifies the selected label, top candidate, confidence, all class scores, and influential phrases. Try several examples and do not interpret disagreement or a low score as proof of manipulation.
+
+### Tutorial 3: Predict a CSV
+
+Create a file named `my_conversations.csv`:
+
+```csv
+text,label
+"I remember differently. Can we review the notes?",healthy
+"Everyone knows your memory is unreliable.",gaslighting
+"I did so much for you; you owe me an answer.",guilt_tripping
+```
+
+Then run:
+
+```powershell
+Get-Content my_conversations.csv | python -m src.web_predict
+```
+
+Optional `label` values are returned in `expected_label` for comparison. They are never given to the classifier as features.
+
+### Tutorial 4: Use the FastAPI service
+
+Start the service:
+
+```powershell
+python -m uvicorn src.app:app --host 127.0.0.1 --port 8000
+```
+
+Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs), choose `POST /predict`, and submit:
+
+```json
+{
+  "text": "If you refuse, I will tell everyone your secret.",
+  "threshold": 0.25
+}
+```
+
+You can also use PowerShell:
+
+```powershell
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://127.0.0.1:8000/predict" `
+  -ContentType "application/json" `
+  -Body '{"text":"I hope you will listen because I did everything for you.","threshold":0.25}'
+```
+
+### Tutorial 5: Train on your own data
+
+Prepare a UTF-8 CSV with `text` and `label` columns. Use exactly the six supported label names. Include at least two rows and preferably substantially more examples for every label:
+
+```csv
+text,label
+"I respect your choice even though I disagree.",healthy
+"That never happened; you are remembering it wrong.",gaslighting
+"After everything I gave you, I expected more.",guilt_tripping
+"If you leave, I will expose this secret.",emotional_blackmail
+"You need to decide immediately or lose your chance.",emotional_pressure
+"This problem is your fault, not mine.",blame_shifting
+```
+
+Run:
+
+```powershell
+python -m src.train --data C:\path\to\your-data.csv --output C:\path\to\models
+```
+
+To use that model for later predictions, set `MODEL_PATH`:
+
+```powershell
+$env:MODEL_PATH = "C:\path\to\models\model.joblib"
+python -m src.predict "I hope we can discuss this calmly."
+```
+
+Keep related conversations, people, or sources together when making train/test splits. The included script uses a random split, so it is appropriate for a runnable demo but not for a final study of related dialogues.
+
+### When things go wrong
+
+1. Run `python -m src.web_predict --health` to confirm that Joblib can load the model.
+2. Check [model state](#python-model-is-missing) if the model is missing.
+3. Re-run training after changing CSV labels or text.
+4. Verify that text is nonempty and the CSV has an accepted text column.
+5. Check the terminal for the full error, not only the API or website message.
+6. Open `models/evaluation.json` and verify that all six labels have test support.
+7. Do not assume that a correct-looking label proves intent; inspect context and the demo dataset limitations.
+
+## Major Classes and Functions
+
+The core package is in [model/manipulation_detector/src/](/C:/Users/Chiva/OneDrive/Desktop/manipulation-detector/model/manipulation_detector/src).
+
+### `DataPreprocessor`
+
+`DataPreprocessor.clean(text)` validates that the input is a nonempty string, collapses repeated whitespace, and trims surrounding whitespace. It raises `ValueError` for invalid input.
+
+`DataPreprocessor.tokenize(text)` calls `clean`, lowercases the text, and returns regex-based words for inspection. This helper is not the model's fitted tokenizer.
+
+### `build_model`
+
+`build_model()` creates an unfitted scikit-learn pipeline. A `TfidfVectorizer` learns unigrams and bigrams with sublinear term frequency, then a `LogisticRegression` classifier learns class scores with balanced class weights, `C=1.0`, and a fixed random state. This setting improved repeated cross-validation on the 240-row sample compared with stronger regularization, while retaining a simple linear model and fixed random seed rather than a more complex architecture.
+
+### `train`
+
+`train(data_path, output_dir, test_size=0.25)` reads a UTF-8 CSV, validates labels and cleaned text, rejects duplicate text, requires all six labels with at least two rows each, creates a stratified split, fits the pipeline, calculates precision/recall/F1/confusion-matrix values, and saves `model.joblib` and `evaluation.json`.
+
+### `ManipulationDetector`
+
+`ManipulationDetector(model_path)` records a model location and lazily loads the pipeline. `load_model()` deserializes and caches the trusted Joblib artifact only when first needed.
+
+`predict_manipulation(text, threshold=0.25)` cleans text, obtains class probabilities, chooses the strongest class, and returns `uncertain` instead of a named label when the strongest score is below the threshold. It also returns per-class scores and an explanatory notice.
+
+`get_prediction_explanation(text, label, limit=5)` transforms text with the fitted TF-IDF vectorizer, multiplies present feature values by that class's model coefficients, and returns the largest positive contributions. These are association weights, not exact text spans or causal explanations.
+
+### CSV and interface helpers
+
+`get_detector()` in `src/web_predict.py` checks `MODEL_PATH`, creates the bundled model by training `data/sample.csv` if needed, and returns a detector.
+
+`predict_csv(contents)` validates CSV headers and row counts, chooses the first accepted text column, rejects empty rows, and returns a summary plus per-row predictions.
+
+The `main()` entry points in `predict.py` and `web_predict.py` parse command-line arguments and print JSON. `src/app.py` exposes `POST /predict` and maps invalid input to HTTP 400 or a missing model to HTTP 503.
 
 ## Prediction Output
 
@@ -323,7 +491,7 @@ manipulation-detector/
 
 ## Dataset and Research Limitations
 
-The bundled dataset contains 48 synthetic examples: eight examples for each of the six labels. It is intended to demonstrate the pipeline, not to validate real-world manipulation detection.
+The bundled dataset contains 240 synthetic examples: 40 examples for each of the six labels. It is intended to demonstrate the pipeline, not to validate real-world manipulation detection.
 
 The Kaggle dataset explored during this project is:
 
@@ -416,6 +584,32 @@ For reproducible bugs, open a [GitHub issue](https://github.com/rchivate/manipul
 
 ## License
 
-The source code is released under the [MIT License](LICENSE).
+The project uses the **MIT License**, a permissive open-source license that allows reuse, modification, and distribution provided the copyright and permission notice are retained.
+
+The complete license text is stored in [LICENSE](/C:/Users/Chiva/OneDrive/Desktop/manipulation-detector/LICENSE):
+
+```text
+MIT License
+
+Copyright (c) 2026 Riya Chivate, Sana Shaik, Krishika Sandiri, and Sowmya Ravuri
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 The Kaggle dataset and any external datasets are governed by their own terms. Their licenses do not change because they are used with this project.

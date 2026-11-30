@@ -20,4 +20,9 @@ The website starts the Python model on demand. The first request trains the bund
 
 Upload a CSV with one conversation per row and a `text`, `cleaned_text`, or `conversation_text` column. An optional `label` column is shown beside predictions. Files are limited to 25 MB and 500 rows per analysis.
 
-The sample download is the model's actual 48-row `text,label` training dataset. It is synthetic demonstration data, not a validated dataset. Predictions describe language patterns and do not establish intent or provide professional advice.
+The website provides two upload examples:
+
+- the model's 240-row `text,label` training dataset, with 40 examples per pattern;
+- a balanced 48-row `text,label` example file, with 8 examples per pattern.
+
+Both are synthetic demonstration data, not validated datasets. Predictions describe language patterns and do not establish intent or provide professional advice.

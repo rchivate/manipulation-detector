@@ -10,7 +10,7 @@ A local NLP demonstration that classifies text into `healthy`, `gaslighting`, `g
 - Uncertain response when the highest score falls below the configurable threshold.
 
 ## Dataset
-`data/sample.csv` contains **48 synthetic examples**, eight per class, for a runnable demonstration. It is not a validated psychology dataset. To use a research dataset, obtain it under its own terms, document consent/licensing and provenance, remove personal information, map labels to the six categories, and supply a UTF-8 CSV with `text,label` columns. Keep conversations from the same source/person together when splitting a real dataset to prevent leakage. The included train script makes a stratified random split and should not be used as a final research evaluation on related dialogues.
+`data/sample.csv` contains **240 synthetic examples**, 40 per class, for a runnable demonstration. It is not a validated psychology dataset. To use a research dataset, obtain it under its own terms, document consent/licensing and provenance, remove personal information, map labels to the six categories, and supply a UTF-8 CSV with `text,label` columns. Keep conversations from the same source/person together when splitting a real dataset to prevent leakage. The included train script makes a stratified random split and should not be used as a final research evaluation on related dialogues.
 
 ## Installation
 Python 3.10+ is recommended. From this directory:

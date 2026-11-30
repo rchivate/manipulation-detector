@@ -10,11 +10,15 @@ type Prediction = {
   row: number;
   text: string;
   label: string;
+  top_candidate: string;
   confidence: number;
+  scores?: Record<string, number>;
   expected_label?: string;
   influential_phrases: { phrase: string; contribution: number }[];
 };
 type PredictionResults = { total: number; summary: Record<string, number>; predictions: Prediction[] };
+type CustomPrediction = Prediction & { top_candidate: string; scores?: Record<string, number>; notice?: string };
+type KeyFeature = { phrase: string; weight: number };
 
 function countCsvRecords(contents: string): CsvOverview {
   let quoted = false;
@@ -59,11 +63,19 @@ export default function Home() {
   const [message, setMessage] = useState('');
   const [results, setResults] = useState<PredictionResults | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [customText, setCustomText] = useState('');
+  const [customState, setCustomState] = useState<AnalysisState>('idle');
+  const [customMessage, setCustomMessage] = useState('');
+  const [customPrediction, setCustomPrediction] = useState<CustomPrediction | null>(null);
+  const [keyFeatures, setKeyFeatures] = useState<Record<string, KeyFeature[]>>({});
 
   useEffect(() => {
     fetch('/api/predict')
       .then((response) => response.json())
-      .then((data: { configured?: boolean }) => setModelStatus(data.configured ? 'connected' : 'disconnected'))
+      .then((data: { configured?: boolean; keyFeatures?: Record<string, KeyFeature[]> }) => {
+        setModelStatus(data.configured ? 'connected' : 'disconnected');
+        if (data.keyFeatures) setKeyFeatures(data.keyFeatures);
+      })
       .catch(() => setModelStatus('disconnected'));
   }, []);
 
@@ -96,10 +108,32 @@ export default function Home() {
     void selectFile(event.dataTransfer.files[0]);
   }
 
-  async function loadSample() {
-    const response = await fetch('/api/sample-data');
-    const sample = new File([await response.blob()], 'manipulation-sample.csv', { type: 'text/csv' });
+  async function loadSample(url = '/api/sample-data', filename = 'manipulation-synthetic.csv') {
+    const response = await fetch(url);
+    const sample = new File([await response.blob()], filename, { type: 'text/csv' });
     await selectFile(sample);
+  }
+
+  async function analyzeCustomText() {
+    if (!customText.trim() || modelStatus !== 'connected') return;
+    setCustomState('running');
+    setCustomMessage('');
+    setCustomPrediction(null);
+
+    try {
+      const response = await fetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: customText, threshold: 0.25 }),
+      });
+      const data = await response.json() as CustomPrediction & { error?: string };
+      if (!response.ok) throw new Error(data.error || 'The custom phrase could not be analyzed.');
+      setCustomPrediction(data);
+      setCustomState('complete');
+    } catch (error) {
+      setCustomMessage(error instanceof Error ? error.message : 'The custom phrase could not be analyzed.');
+      setCustomState('error');
+    }
   }
 
   async function analyzeFile() {
@@ -212,7 +246,6 @@ export default function Home() {
                 </>
               )}
             </div>
-
             {analysisState === 'error' && <p className="inline-error" role="alert">{message}</p>}
             <div className="run-row">
               <button className="analyze-button" type="button" onClick={analyzeFile} disabled={!file || modelStatus !== 'connected' || analysisState === 'running'}>
@@ -221,30 +254,128 @@ export default function Home() {
               </button>
             </div>
 
+            <section className="custom-input-panel" aria-labelledby="custom-input-title">
+              <div className="section-heading custom-input-heading">
+                <div><h2 id="custom-input-title">Custom phrase</h2></div>
+                <span className="file-type">TEXT · 10,000 CHARACTERS</span>
+              </div>
+              <label className="custom-input-label" htmlFor="custom-phrase">Enter a phrase or short conversation</label>
+              <textarea
+                id="custom-phrase"
+                className="custom-phrase-input"
+                value={customText}
+                onChange={(event) => setCustomText(event.target.value)}
+                maxLength={10_000}
+                placeholder="Example: That never happened; you're imagining the whole conversation."
+                rows={4}
+              />
+              <div className="custom-input-actions">
+                <span className="character-count">{customText.length.toLocaleString()} / 10,000 characters</span>
+                <button
+                  className="custom-analyze-button"
+                  type="button"
+                  onClick={analyzeCustomText}
+                  disabled={!customText.trim() || modelStatus !== 'connected' || customState === 'running'}
+                >
+                  {customState === 'running' ? 'Analyzing…' : 'Analyze phrase'}
+                  {customState !== 'running' && <span aria-hidden="true">↗</span>}
+                </button>
+              </div>
+              {customState === 'error' && <p className="inline-error" role="alert">{customMessage}</p>}
+              {customState === 'complete' && customPrediction && (
+                <div className="custom-result" aria-live="polite">
+                  <div className="prediction-topline">
+                    <div className="prediction-pattern">
+                      <span className="prediction-meta-label">Predicted pattern</span>
+                      <span className={`prediction-label prediction-label-${customPrediction.label}`}>{customPrediction.label.replaceAll('_', ' ')}</span>
+                    </div>
+                    <div className="prediction-confidence" aria-label={`Top candidate score: ${Math.round(customPrediction.confidence * 100)} percent`}>
+                      <span className="prediction-meta-label">Top candidate score</span>
+                      <strong>{Math.round(customPrediction.confidence * 100)}%</strong>
+                      <span className="confidence-caption">{customPrediction.top_candidate.replaceAll('_', ' ')}</span>
+                    </div>
+                  </div>
+                  {customPrediction.influential_phrases.length > 0 && (
+                    <div className="influential-phrases">
+                      <span className="conversation-label">Influential phrases</span>
+                      <div className="phrase-list">{customPrediction.influential_phrases.map(({ phrase }) => <span key={phrase}>{phrase}</span>)}</div>
+                    </div>
+                  )}
+                  {customPrediction.scores && (
+                    <details className="score-details">
+                      <summary>View all model scores</summary>
+                      <div className="score-list" aria-label="All pattern scores">
+                        {Object.entries(customPrediction.scores)
+                          .sort(([, left], [, right]) => right - left)
+                          .map(([label, score]) => (
+                            <div className="score-row" key={label}>
+                              <span>{label.replaceAll('_', ' ')}</span>
+                              <strong>{Math.round(score * 100)}%</strong>
+                            </div>
+                          ))}
+                      </div>
+                    </details>
+                  )}
+                  <p className="custom-result-disclaimer">The percentage is a model score, not a probability of intent or harm.</p>
+                </div>
+              )}
+            </section>
+
             {analysisState === 'complete' && results && (
               <section className="result-panel" aria-live="polite">
                 <div className="result-heading"><span className="result-check">✓</span><h3>{results.total} conversations analyzed</h3></div>
+                <h4 className="result-subheading">Predicted pattern counts</h4>
                 <div className="result-summary">
                   {Object.entries(results.summary).map(([label, count]) => (
-                    <span className="summary-chip" key={label}><strong>{count}</strong> {label.replaceAll('_', ' ')}</span>
+                    <span className="summary-chip" key={label}>
+                      <strong>{count}</strong> {label.replaceAll('_', ' ')}
+                      <span className="summary-chip-unit">{count === 1 ? 'prediction' : 'predictions'}</span>
+                    </span>
                   ))}
                 </div>
+                <h4 className="result-subheading">Row-by-row predictions</h4>
                 <div className="prediction-list">
                   {results.predictions.map((prediction) => (
                     <article className="prediction-row" key={prediction.row}>
                       <div className="prediction-topline">
-                        <span className={`prediction-label prediction-label-${prediction.label}`}>{prediction.label.replaceAll('_', ' ')}</span>
-                        <span className="prediction-confidence">{Math.round(prediction.confidence * 100)}%</span>
+                        <div className="prediction-pattern">
+                          <span className="prediction-meta-label">Predicted pattern</span>
+                          <span className={`prediction-label prediction-label-${prediction.label}`}>{prediction.label.replaceAll('_', ' ')}</span>
+                        </div>
+                        <div className="prediction-confidence" aria-label={`Top candidate score: ${Math.round(prediction.confidence * 100)} percent`}>
+                          <span className="prediction-meta-label">Top candidate score</span>
+                          <strong>{Math.round(prediction.confidence * 100)}%</strong>
+                          <span className="confidence-caption">{prediction.top_candidate.replaceAll('_', ' ')}</span>
+                        </div>
                       </div>
+                      <span className="conversation-label">Conversation text</span>
                       <p>{prediction.text}</p>
-                      {prediction.expected_label && <span className="expected-label">Sample label: {prediction.expected_label.replaceAll('_', ' ')}</span>}
+                      {prediction.expected_label && <span className="expected-label">Provided sample label: {prediction.expected_label.replaceAll('_', ' ')}</span>}
                       {prediction.influential_phrases.length > 0 && (
-                        <div className="phrase-list">{prediction.influential_phrases.map(({ phrase }) => <span key={phrase}>{phrase}</span>)}</div>
+                        <div className="influential-phrases">
+                          <span className="conversation-label">Influential phrases</span>
+                          <div className="phrase-list">{prediction.influential_phrases.map(({ phrase }) => <span key={phrase}>{phrase}</span>)}</div>
+                        </div>
+                      )}
+                      {prediction.scores && (
+                        <details className="score-details">
+                          <summary>View all model scores</summary>
+                          <div className="score-list" aria-label="All pattern scores">
+                            {Object.entries(prediction.scores)
+                              .sort(([, left], [, right]) => right - left)
+                              .map(([label, score]) => (
+                                <div className="score-row" key={label}>
+                                  <span>{label.replaceAll('_', ' ')}</span>
+                                  <strong>{Math.round(score * 100)}%</strong>
+                                </div>
+                              ))}
+                          </div>
+                        </details>
                       )}
                     </article>
                   ))}
                 </div>
-                <p className="result-disclaimer">Synthetic demonstration model. Predictions are language-pattern signals, not conclusions about intent.</p>
+                <p className="result-disclaimer">Synthetic demonstration model. The percentage is the model's strongest class score, not a probability of intent or harm. Predictions are language-pattern signals, not conclusions about intent.</p>
               </section>
             )}
             {analysisState === 'complete' && !results && (
@@ -256,15 +387,26 @@ export default function Home() {
           </div>
 
           <aside className="sample-column" aria-labelledby="sample-title">
-            <div className="section-heading"><div><h2 id="sample-title">Sample data</h2></div><span className="sample-count">48 RECORDS</span></div>
-            <div className="sample-file">
-              <div className="sample-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.75h8l4 4v12.5H6zM14 4v4h4M9 12h6M9 15h6" /></svg></div>
-              <div className="sample-file-copy"><strong>Model training examples</strong><span>48 labeled rows · 6 patterns</span></div>
-              <a className="download-link" href="/api/sample-data" download aria-label="Download model sample CSV" title="Download sample CSV">
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 15v2h12v-2" /></svg>
-              </a>
+            <div className="section-heading"><div><h2 id="sample-title">Sample data</h2></div><span className="sample-count">240 RECORDS</span></div>
+            <div className="sample-list">
+              <div className="sample-file">
+                <div className="sample-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.75h8l4 4v12.5H6zM14 4v4h4M9 12h6M9 15h6" /></svg></div>
+                <div className="sample-file-copy"><strong>Training dataset</strong><span>240 labeled rows · 6 patterns</span></div>
+                <a className="download-link" href="/api/sample-data" download aria-label="Download 240-row training dataset" title="Download training dataset">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 15v2h12v-2" /></svg>
+                </a>
+              </div>
+              <button className="sample-button" type="button" onClick={() => loadSample('/api/sample-data', 'manipulation-synthetic.csv')}>Load training dataset <span aria-hidden="true">→</span></button>
+
+              <div className="sample-file">
+                <div className="sample-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.75h8l4 4v12.5H6zM14 4v4h4M9 12h6M9 15h6" /></svg></div>
+                <div className="sample-file-copy"><strong>Balanced example file</strong><span>48 labeled rows · 8 per pattern</span></div>
+                <a className="download-link" href="/api/sample-data?example=balanced" download aria-label="Download 48-row balanced example" title="Download balanced example">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 15v2h12v-2" /></svg>
+                </a>
+              </div>
+              <button className="sample-button" type="button" onClick={() => loadSample('/api/sample-data?example=balanced', 'manipulation-sample.csv')}>Load balanced example <span aria-hidden="true">→</span></button>
             </div>
-            <button className="sample-button" type="button" onClick={loadSample}>Load sample into workspace <span aria-hidden="true">→</span></button>
           </aside>
         </section>
 
@@ -275,9 +417,50 @@ export default function Home() {
           </div>
         )}
 
+        <details className="model-details">
+          <summary>View model statistics and key features</summary>
+          <div className="model-details-content">
+            <section className="model-stats-section" aria-labelledby="model-stats-title">
+              <h3 id="model-stats-title">Model performance</h3>
+              <p className="model-details-note">Fixed 60-row holdout evaluation from the 240-row synthetic dataset.</p>
+              <div className="model-stat-grid">
+                <div><strong>70%</strong><span>Holdout accuracy</span></div>
+                <div><strong>69.1%</strong><span>Holdout macro F1</span></div>
+                <div><strong>74.08%</strong><span>Repeated-CV accuracy</span></div>
+                <div><strong>73.67%</strong><span>Repeated-CV macro F1</span></div>
+              </div>
+              <p className="model-details-note">Repeated cross-validation used 5 folds × 5 repeats. These results are demonstration metrics, not evidence of real-world clinical or safety validity.</p>
+            </section>
+
+            <section className="prediction-features-section" aria-labelledby="prediction-features-title">
+              <h3 id="prediction-features-title">Top key features by prediction label</h3>
+              {Object.entries(keyFeatures).length > 0 ? (
+                Object.entries(keyFeatures).map(([label, features]) => (
+                  <div className="key-feature-row" key={label}>
+                    <span className="key-feature-number">{label.replaceAll('_', ' ')}</span>
+                    <div>
+                      <strong>Strongly associated words / word pairs</strong>
+                      <p>{features.map(({ phrase }) => phrase).join(' · ')}</p>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="model-details-note">Model key features are unavailable until the local model is connected.</p>
+              )}
+              <p className="model-details-note">These are the model-wide TF-IDF words and word pairs with the largest positive coefficients for each label. They show learned associations, not proof of speaker intent or causation.</p>
+            </section>
+          </div>
+        </details>
+
         <footer className="page-footer">
-          <span>Signal <span className="footer-divider">/</span> Conversation analysis</span>
-          <span>For research use</span>
+          <div className="footer-brand">
+            <span>Signal <span className="footer-divider">/</span> Conversation analysis</span>
+            <span>For research use</span>
+          </div>
+          <p className="footer-disclaimer">
+            Disclaimer: This synthetic demonstration predicts language patterns, not intent, truth, or psychological state.
+            It is not professional, clinical, legal, or safety advice and should not be used to diagnose or judge a person.
+          </p>
         </footer>
       </div>
     </main>

@@ -1,3 +1,9 @@
+"""CSV batch-inference and model-readiness command-line interface.
+
+Input is read from standard input. The module can also return a health
+response that confirms the model file is readable and lists its classes.
+"""
+
 import argparse
 import contextlib
 import csv
@@ -20,6 +26,14 @@ TEXT_COLUMNS = ('text', 'cleaned_text', 'conversation_text')
 
 
 def get_detector() -> ManipulationDetector:
+    """Create a detector, training the bundled demo if needed.
+
+    Returns:
+        A detector configured to use ``MODEL_PATH`` or the bundled model path.
+
+    Raises:
+        FileNotFoundError: If the model cannot be loaded after initialization.
+    """
     if not MODEL_PATH.is_file():
         with contextlib.redirect_stdout(io.StringIO()):
             train(SAMPLE_PATH, MODEL_PATH.parent)
@@ -27,6 +41,18 @@ def get_detector() -> ManipulationDetector:
 
 
 def predict_csv(contents: str) -> dict:
+    """Validate and classify rows from a CSV string.
+
+    Args:
+        contents: UTF-8 CSV text read from standard input or an upload.
+
+    Returns:
+        A summary containing total rows, label counts, and per-row predictions.
+
+    Raises:
+        ValueError: For missing headers, unsupported text columns, empty text,
+            or more than the configured 500-row limit.
+    """
     reader = csv.DictReader(io.StringIO(contents.lstrip('\ufeff')))
     if not reader.fieldnames:
         raise ValueError('CSV needs a header row with a text column.')
@@ -65,6 +91,7 @@ def predict_csv(contents: str) -> dict:
 
 
 def main() -> None:
+    """Parse command-line options and emit JSON to standard output."""
     parser = argparse.ArgumentParser()
     parser.add_argument('--health', action='store_true')
     args = parser.parse_args()
