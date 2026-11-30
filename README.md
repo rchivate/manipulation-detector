@@ -1,154 +1,421 @@
-# manipulation-detector
-Group Name: CodeVerse
-Group Members: Sowmya Ravuri, Krishika Sandiri, Sana Shaik, Riya Chivate
-Github Repository: https://github.com/rchivate/manipulation-detector.git
+# Manipulation Detector
 
-README​​
+<div align="center">
 
-Project Description
-Our project will aim at detecting psychological manipulations during communications through machine learning. The objective is to develop a system that can identify instances where manipulations are used in communications such as gaslighting, guilt-tripping or emotional manipulation.
-This project aims to help people recognize psychological manipulations in their daily communications in different contexts like relationships, friendships, families, and workplaces
+**A local communication-pattern classifier for exploring potentially manipulative language**
 
- Description of Dataset
-We have used Psychological Manipulation Conversations Dataset on Kaggle.
-Dataset URL: https://www.kaggle.com/datasets/tatheerabbas/psychological-manipulation-conversations-dataset
-This dataset comprises 10,000 conversations where some of them contain manipulation, and the rest are normal. Different kinds of manipulation, conversation settings, and labels to indicate the presence of manipulation are included in this dataset.
-We performed preprocessing on this dataset by concatenating the messages into complete conversations, removing any extra spaces, missing values, and duplicates. We also did data exploration using graphs to understand various manipulations and settings of the conversation. 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org/)
 
-What Our Model Does
-Our model was developed to receive a conversation as an input and determine whether there is any psychological manipulation.
-In other words, the user can provide a conversation between two persons, and the model will process the data and determine whether it is manipulative.
-The next step in our work is to refine the model to make it capable of determining the type of manipulation, for example, gaslighting or guilt-tripping.
-The idea is to provide understandable results to help people see potential manipulation in conversations.
-Features
-Six classes: healthy, gaslighting, guilt_tripping,   emotional_blackmail, emotional_pressure, and blame_shifting.
-TF-IDF word and word-pair features with logistic regression.
-Per-class scores, influential phrases, and an uncertain result when the   highest score is below a configurable threshold (default 0.25).
-Command-line training and prediction, a local FastAPI interface, and a Next.js CSV upload interface.
-Installation
-Use Python 3.10 or newer. Run these commands from a terminal:
+</div>
+
+Manipulation Detector uses TF-IDF features and logistic regression to classify text into six communication patterns:
+
+| Pattern | Description |
+| --- | --- |
+| `healthy` | Respectful, collaborative, or direct communication |
+| `gaslighting` | Language that questions another person's memory or reality |
+| `guilt_tripping` | Language that uses obligation or undeserved guilt |
+| `emotional_blackmail` | Threats or pressure tied to compliance |
+| `emotional_pressure` | Urgency or coercive pressure to obtain agreement |
+| `blame_shifting` | Redirecting responsibility or fault onto another person |
+
+The project includes a Python model, a FastAPI text interface, a CSV prediction CLI, and a Next.js web interface.
+
+> [!IMPORTANT]
+> This is a synthetic demonstration, not a clinical or forensic tool. Predictions describe statistical language patterns and cannot establish intent, truth, danger, or a person's psychological state. Do not use them for diagnosis, employment decisions, discipline, or safety decisions.
+
+## Table of Contents
+
+- [Quick Start](#quick-start)
+- [Choose an Interface](#choose-an-interface)
+- [CSV Format](#csv-format)
+- [Model Training](#model-training)
+- [Prediction Output](#prediction-output)
+- [Configuration](#configuration)
+- [Project Structure](#project-structure)
+- [Dataset and Research Limitations](#dataset-and-research-limitations)
+- [Troubleshooting](#troubleshooting)
+- [Team](#team)
+- [License](#license)
+
+## Quick Start
+
+### Requirements
+
+- Python 3.10 or newer
+- Node.js 20 or newer
+- npm
+- Git
+
+Verify the tools:
+
+```powershell
+python --version
+node --version
+npm --version
+git --version
+```
+
+### 1. Clone the repository
+
+```powershell
 git clone https://github.com/rchivate/manipulation-detector.git
 cd manipulation-detector
-python3 -m venv .venv
-Activate the environment on macOS or Linux:
-source .venv/bin/activate
-On Windows PowerShell, use .venv\Scripts\Activate.ps1 instead. Then install the required libraries:
+```
+
+### 2. Set up Python
+
+From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r model/manipulation_detector/requirements.txt
-Required packages are scikit-learn, numpy, joblib, fastapi, and uvicorn. Version ranges are recorded in the requirements file. The separate analysis scripts also need pandas and matplotlib; install them only if running those scripts with python -m pip install pandas matplotlib.
-Get Started with a Small Training Demo
-With the environment active, run these commands from the repository root:
-python bin/train_demo.py
-python bin/predict_demo.py "If you refuse, I will tell everyone your secret."
-The training script prints the artifact paths and macro F1. Open model/manipulation_detector/models/evaluation.json for precision, recall, F1, and the confusion matrix. The prediction command returns JSON containing label, top_candidate, confidence, scores, and influential_phrases.
-Example result for the sentence above:
-{
- "label": "emotional_blackmail",
- "confidence": 0.3432
-}
-This is an abbreviated illustrative output from the synthetic demo. The sentence is part of the sample dataset, so this is not an independent test. Scores can vary by dependency version and are not calibrated probabilities of real-world manipulation. Also try healthy disagreement and ambiguous language; inspect errors rather than assuming all examples will be correct.
-Run the Local Interface and API
-From the repository root with the environment active:
+```
+
+macOS/Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r model/manipulation_detector/requirements.txt
+```
+
+### 3. Train the included demo model
+
+```powershell
+cd model/manipulation_detector
+python -m src.train
+```
+
+This creates:
+
+- `models/model.joblib` - the trained classifier
+- `models/evaluation.json` - evaluation metrics and a confusion matrix
+
+You can return to the repository root with `cd ../..`.
+
+### 4. Run an interface
+
+For the browser-based website, open a second terminal and run:
+
+```powershell
+cd manipulation-detector-website
+npm ci
+npm run dev
+```
+
+Visit [http://localhost:3000](http://localhost:3000).
+
+For the standalone FastAPI interface, run:
+
+```powershell
 cd model/manipulation_detector
 python -m uvicorn src.app:app --host 127.0.0.1 --port 8000
-Open http://127.0.0.1:8000 for the text interface or http://127.0.0.1:8000/docs for API documentation. POST /predict accepts:
-{"text": "I hear your concern and want to understand it better.", "threshold": 0.25}
-For CSV prediction without the website, run from the model directory:
-python -m src.web_predict --health
-python -m src.web_predict < data/sample.csv
-CSV input needs a text, cleaned_text, or conversation_text column and 1 to 500 nonempty rows. web_predict automatically trains the synthetic demo if its model artifact is missing. The single-text API requires training first.
-The Next.js website in manipulation-detector-website/ requires a Node.js runtime compatible with its package.json. Its current prediction route launches Python on the server using MODEL_PYTHON (or PYTHON or python). It needs the model directory and Python libraries on that server. The current output: 'export' configuration and GitHub Pages workflow do not support this server route. Use the local FastAPI demo above for this assignment; a production website needs server hosting and a revised deployment configuration.
-Model and Function Documentation
-See docs/API.md for function signatures, inputs, outputs, validation, explanation behavior, and usage examples. Example entry points are bin/train_demo.py and bin/predict_demo.py.
-Limitations and Responsible Use
-The current classifier chooses one class even though patterns may overlap. It can misread sarcasm, quotations, cultural differences, and ordinary conflict. Word contributions show statistical associations, not proof of intent. The 0.25 uncertainty threshold is a demo setting, not a validated safety threshold. Do not use this prototype for clinical conclusions or employment decisions. Use consented or synthetic text and remove identifying details before sharing.
-Contributors and Contact Information
-Group name: CodeVerse
-Students: Sowmya Ravuri, Krishika Sandiri, Sana Shaik, Riya Chivate
-For installation questions and reproducible bugs, open a GitHub issue. Include the command, Python version, and error message; do not include private conversations. If issues are unavailable, contact the project team through the course communication channel. Team member emails: sravuri1@charlotte.edu, ksandiri@charlotte.edu, sshaik10@charlotte.edu, rchivate@charlotte.edu. 
-License
-The software is released under the MIT License. External datasets retain their own terms; the software license does not grant rights to third-party conversation data.
-Major Function Documentation
-All commands below assume the Python requirements are installed. Unless stated otherwise, Python examples run from model/manipulation_detector/.
-DataPreprocessor.clean
-DataPreprocessor.clean(text: str) -> str in src/model.py validates that input is a nonempty string, collapses repeated whitespace, and trims the ends. It preserves wording and punctuation. Invalid input raises ValueError.
-from src.model import DataPreprocessor
-clean = DataPreprocessor().clean("  Please   hear me out.  ")
-# "Please hear me out."
-DataPreprocessor.tokenize
-DataPreprocessor.tokenize(text: str) -> list[str] returns lowercase word tokens for inspection. It calls clean first. The model pipeline uses the TF-IDF vectorizer's own tokenization, not this helper.
-build_model
-build_model() -> Pipeline in src/model.py creates an unfitted scikit-learn pipeline. TF-IDF uses unigrams and bigrams with sublinear term frequency. Logistic regression uses balanced class weights, max_iter=2000, and random_state=42. It learns only from text features; labels are targets.
-train
-train(data_path: Path, output_dir: Path, test_size: float = 0.25) in src/train.py reads a UTF-8 CSV with text,label, validates labels against LABELS, rejects duplicate cleaned texts, and requires all six classes with at least two examples each. It makes a stratified split with seed 42, fits the pipeline, evaluates the test set, and saves model.joblib and evaluation.json. It prints a summary and returns None.
-from pathlib import Path
-from src.train import train
-train(Path("data/sample.csv"), Path("models"))
-Do not use related conversations across train and test sets in a real study. The current random split has no conversation or person grouping. Custom data must use the supported labels and enough rows for the stratified split.
-ManipulationDetector.load_model
-ManipulationDetector(model_path="models/model.joblib") stores a model path. load_model() -> Pipeline loads the artifact once per detector instance and caches it. A missing artifact raises FileNotFoundError with a training hint. Load only trusted joblib files because deserialization can execute code.
-ManipulationDetector.predict_manipulation
-predict_manipulation(text: str, threshold: float = 0.25) -> dict cleans text, loads the model, and computes class scores. It returns label, top_candidate, confidence, scores, influential_phrases, and notice. The label becomes uncertain when the maximum score is below the threshold. The threshold must be between zero and one; invalid values raise ValueError.
-from src.model import ManipulationDetector
-detector = ManipulationDetector()
-result = detector.predict_manipulation(
-   "If you refuse, I will tell everyone your secret."
-)
-print(result["label"])
-ManipulationDetector.get_prediction_explanation
-get_prediction_explanation(text, label, limit=5) -> list[dict] multiplies nonzero TF-IDF feature values by the coefficients for the selected class, keeps positive contributions, and returns the strongest phrases and weights. The label must exist in the fitted model. Contributions are feature weights, not causal evidence, exact character spans, or calibrated confidence scores.
-get_detector and predict_csv
-get_detector() -> ManipulationDetector in src/web_predict.py uses the MODEL_PATH environment variable if set; otherwise it uses the model's local models/model.joblib. If missing, it trains data/sample.csv in the artifact's parent directory before creating the detector.
-predict_csv(contents: str) -> dict reads a CSV string, handles a UTF-8 BOM, and selects the first available text column in this order: text, cleaned_text, conversation_text. It requires 1 to 500 rows and rejects empty text. It returns total, per-label summary, and predictions with row numbers, input text, scores, and explanations. If label or manipulation_type is present, its value is copied to expected_label for display only; it is not a prediction feature. Input errors raise ValueError.
-Interface Entry Points
-src/train.py: --data and --output options for training.
-src/predict.py: text plus optional --model and --threshold arguments.
-src/web_predict.py: reads CSV from stdin; --health checks model readiness.
-src/app.py: GET / serves the text interface; POST /predict accepts JSON   with text (1 to 10,000 characters) and threshold (0 to 1). Whitespace-only   text is rejected. Validation can return 422; input/model errors return 400/503.
-app/api/predict/route.ts in the website: validates a CSV upload, then spawns   Python to run src.web_predict. This requires a server runtime, not static hosting.
-Example Scripts in Bin
-bin/train_demo.py and bin/predict_demo.py locate the model directory using their own file paths and invoke the existing module with the active Python interpreter. Additional arguments are forwarded. They fail with a nonzero exit if the underlying command fails. Relative forwarded paths are interpreted inside model/manipulation_detector/.
-From the repository root:
-python bin/train_demo.py
-python bin/predict_demo.py "I made a mistake and I am sorry." --threshold 0.25
-Repository Example Scripts
-Place these two scripts in a bin folder at the repository root. They invoke the existing modules with the active Python interpreter, so they reuse the model code without duplicating it. Both scripts have been checked by running the small training demo and a prediction.
-bin train_demo.py
-"""Train the small synthetic demo from any working directory.
-Run with the Python environment containing the project's requirements:
-   python bin/train_demo.py
-Arguments such as --data and --output are forwarded to src.train. Relative
-argument paths are resolved inside model/manipulation_detector.
-"""
-from pathlib import Path
-import subprocess
-import sys
-def main() -> None:
-   """Locate the model project and run its existing training entry point."""
-   model_root = Path(__file__).resolve().parents[1] / "model" / "manipulation_detector"
-   subprocess.run(
-       [sys.executable, "-m", "src.train", *sys.argv[1:]],
-       cwd=model_root,
-       check=True,
-   )
-if __name__ == "__main__":
-   main()
-bin predict_demo.py
-"""Run one text prediction using the model trained by train_demo.py.
-Example:
-   python bin/predict_demo.py "If you refuse, I will tell everyone your secret."
-Additional options such as --threshold are forwarded to src.predict.
-"""
-from pathlib import Path
-import subprocess
-import sys
-def main() -> None:
-   """Use the active Python environment to invoke the prediction command."""
-   model_root = Path(__file__).resolve().parents[1] / "model" / "manipulation_detector"
-   subprocess.run(
-       [sys.executable, "-m", "src.predict", *sys.argv[1:]],
-       cwd=model_root,
-       check=True,
-   )
-if __name__ == "__main__":
-   main()
+```
 
+Visit [http://127.0.0.1:8000](http://127.0.0.1:8000) or open the interactive docs at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+## Choose an Interface
+
+### Next.js website
+
+Best for uploading and analyzing CSV files. It serves the model through the Next.js API routes, which start the Python prediction module locally.
+
+```powershell
+cd manipulation-detector-website
+npm ci
+npm run dev
+```
+
+The CSV upload is limited to 25 MB and 500 rows.
+
+### FastAPI interface
+
+Best for submitting one message or testing the API.
+
+```powershell
+cd model/manipulation_detector
+python -m uvicorn src.app:app --host 127.0.0.1 --port 8000
+```
+
+Example request:
+
+```json
+{
+  "text": "If you refuse, I will tell everyone your secret.",
+  "threshold": 0.25
+}
+```
+
+The endpoint is `POST http://127.0.0.1:8000/predict`. Text must contain 1 to 10,000 characters.
+
+### Command line
+
+Predict one message:
+
+```powershell
+cd model/manipulation_detector
+python -m src.predict "I remember our meeting differently. Can we review the notes?"
+```
+
+Set an uncertainty threshold:
+
+```powershell
+python -m src.predict "Your concern is unreasonable." --threshold 0.25
+```
+
+Predict rows from a CSV:
+
+```powershell
+Get-Content data/sample.csv | python -m src.web_predict
+```
+
+macOS/Linux:
+
+```bash
+python -m src.web_predict < data/sample.csv
+```
+
+Check model readiness:
+
+```powershell
+python -m src.web_predict --health
+```
+
+## CSV Format
+
+CSV files must contain one of these text columns:
+
+| Column | Required |
+| --- | --- |
+| `text` | Preferred |
+| `cleaned_text` | Accepted |
+| `conversation_text` | Accepted |
+
+`label` and `manipulation_type` are optional. When present, they are copied into the response as `expected_label` for comparison and are not used as model features.
+
+Example:
+
+```csv
+text,label
+"I disagree with your account, but we can review the notes.",healthy
+"That never happened; you are imagining the whole conversation.",gaslighting
+```
+
+Rules:
+
+- At least one row
+- No more than 500 rows
+- No empty text values
+- UTF-8 encoding is recommended
+- A UTF-8 byte-order mark is supported
+- Maximum Next.js upload size: 25 MB
+
+The bundled sample is `model/manipulation_detector/data/sample.csv`.
+
+## Model Training
+
+Train the bundled synthetic dataset:
+
+```powershell
+cd model/manipulation_detector
+python -m src.train
+```
+
+Train a custom labeled dataset:
+
+```powershell
+python -m src.train --data C:\path\to\data.csv --output models
+```
+
+Custom data requirements:
+
+- UTF-8 CSV with `text,label` columns
+- All six supported labels
+- At least two examples per label
+- Unique cleaned text
+- Six-class label names exactly as listed above
+
+The training script:
+
+1. Cleans repeated whitespace
+2. Rejects duplicates and unknown labels
+3. Creates a stratified 75/25 train/test split with a fixed random seed
+4. Trains unigram/bigram TF-IDF features with balanced logistic regression
+5. Saves the model and evaluation report
+
+## Prediction Output
+
+Predictions can contain:
+
+```json
+{
+  "label": "uncertain",
+  "top_candidate": "emotional_blackmail",
+  "confidence": 0.3432,
+  "scores": {},
+  "influential_phrases": [],
+  "notice": "Pattern classification only"
+}
+```
+
+- `label` is the predicted class, or `uncertain` below the threshold
+- `top_candidate` is the strongest class regardless of threshold
+- `confidence` is the selected class probability
+- `scores` contains each class's model score
+- `influential_phrases` lists positively weighted TF-IDF features
+- `notice` explains the limitations of the prediction
+
+The default threshold is `0.25`. A threshold only controls when the result becomes `uncertain`; scores are not validated probabilities of real-world manipulation.
+
+## Configuration
+
+| Variable | Used by | Purpose |
+| --- | --- | --- |
+| `MODEL_PATH` | Python API and CSV module | Path to `model.joblib` |
+| `MODEL_PYTHON` | Next.js API route | Python executable name or full path |
+| `PYTHON` | Next.js API route | Fallback Python executable name or path |
+
+Examples on Windows:
+
+```powershell
+$env:MODEL_PYTHON = "C:\Users\you\project\.venv\Scripts\python.exe"
+$env:MODEL_PATH = "C:\Users\you\project\model\manipulation_detector\models\model.joblib"
+```
+
+For the Next.js route, if `MODEL_PYTHON` is not set, it checks `PYTHON`, then falls back to `python`.
+
+## Project Structure
+
+```text
+manipulation-detector/
+|-- README.md
+|-- LICENSE
+|-- data-analysis/
+|   |-- data_cleaning.py
+|   |-- eda.py
+|   |-- eda_analysis.py
+|   `-- cleaned dataset.csv
+|-- model/manipulation_detector/
+|   |-- data/sample.csv
+|   |-- models/
+|   |   |-- model.joblib
+|   |   `-- evaluation.json
+|   |-- src/
+|   |   |-- model.py
+|   |   |-- train.py
+|   |   |-- predict.py
+|   |   |-- web_predict.py
+|   |   `-- app.py
+|   `-- requirements.txt
+`-- manipulation-detector-website/
+    |-- app/
+    |   |-- page.tsx
+    |   `-- api/
+    |-- package.json
+    `-- package-lock.json
+```
+
+## Dataset and Research Limitations
+
+The bundled dataset contains 48 synthetic examples: eight examples for each of the six labels. It is intended to demonstrate the pipeline, not to validate real-world manipulation detection.
+
+The Kaggle dataset explored during this project is:
+
+[Psychological Manipulation Conversations Dataset](https://www.kaggle.com/datasets/tatheerabbas/psychological-manipulation-conversations-dataset)
+
+Before using external conversation data:
+
+- Follow the dataset's license and use terms
+- Obtain appropriate consent
+- Remove identifying and sensitive details
+- Keep data from the same person or conversation together during splitting
+- Document label definitions and annotation procedures
+- Report that the included synthetic data is not evidence of real-world validity
+
+Known limitations include:
+
+- Sarcasm and irony
+- Cultural and linguistic differences
+- Missing conversation context
+- Repeated patterns across messages
+- Unclear or overlapping categories
+- Short, formulaic synthetic examples
+- False positives and false negatives
+- No calibrated estimate of manipulation or intent
+
+Influential phrases reflect model associations. They are not explanations of a speaker's motive or causation.
+
+## Troubleshooting
+
+### Website reports "Model not connected"
+
+Run the Next.js app from `manipulation-detector-website/` and confirm Python can be started from the active environment.
+
+```powershell
+python -m src.web_predict --health
+```
+
+If `python` is not on `PATH`, set `MODEL_PYTHON` to your virtual environment's executable before starting Next.js.
+
+### Python model is missing
+
+From `model/manipulation_detector/`, run:
+
+```powershell
+python -m src.train
+```
+
+The website and CSV module can train the bundled demo automatically if the model file is missing.
+
+### PowerShell cannot activate the virtual environment
+
+Allow the activation script for the current process:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### Next.js dependencies will not install
+
+Use Node.js 20 or newer, then cleanly restore the lockfile-defined packages:
+
+```powershell
+cd manipulation-detector-website
+npm ci
+```
+
+### Static deployment
+
+The Next.js prediction routes start a local Python process, so they require a server runtime. Static hosting cannot execute `app/api/predict/route.ts` or `app/api/sample-data/route.ts`. Deploy the website to a Python-and-Node-capable server or adapt it to a separately hosted model API.
+
+## Team
+
+**CodeVerse**
+
+- Sowmya Ravuri
+- Krishika Sandiri
+- Sana Shaik
+- Riya Chivate
+
+Repository: [rchivate/manipulation-detector](https://github.com/rchivate/manipulation-detector)
+
+For reproducible bugs, open a [GitHub issue](https://github.com/rchivate/manipulation-detector/issues) and include:
+
+- The exact command
+- Python and Node.js versions
+- Operating system
+- Error output
+- A non-sensitive input example
+
+## License
+
+The source code is released under the [MIT License](LICENSE).
+
+The Kaggle dataset and any external datasets are governed by their own terms. Their licenses do not change because they are used with this project.
