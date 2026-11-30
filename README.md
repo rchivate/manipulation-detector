@@ -32,6 +32,8 @@ The project includes a Python model, a FastAPI text interface, a CSV prediction 
 - [Choose an Interface](#choose-an-interface)
 - [CSV Format](#csv-format)
 - [Model Training](#model-training)
+- [Model Performance](#model-performance)
+- [Website Features](#website-features)
 - [End-to-End Tutorial](#end-to-end-tutorial)
 - [Major Classes and Functions](#major-classes-and-functions)
 - [Prediction Output](#prediction-output)
@@ -256,6 +258,69 @@ The training script:
 4. Trains unigram/bigram TF-IDF features with balanced logistic regression
 5. Saves the model and evaluation report
 
+## Model Performance
+
+The current artifact was trained on the 240-row synthetic dataset with 40 examples per label.
+
+| Metric | Result |
+| --- | ---: |
+| Holdout accuracy | 70.0% |
+| Holdout weighted F1 | 69.1% |
+| Holdout macro F1 | 69.1% |
+| Repeated 5-fold cross-validation accuracy | 74.08% |
+| Repeated 5-fold cross-validation macro F1 | 73.67% |
+| Training rows | 180 |
+| Holdout test rows | 60 |
+
+The fixed holdout used a stratified 75/25 split with random seed 42. Repeated cross-validation used 5 folds and 5 repetitions. These numbers are from synthetic demonstration text and are not evidence that the model works reliably in real relationships, workplaces, clinical settings, or safety-critical contexts.
+
+Per-class fixed-holdout F1 scores:
+
+| Label | Precision | Recall | F1 | Test support |
+| --- | ---: | ---: | ---: | ---: |
+| `healthy` | 71.4% | 50.0% | 58.8% | 10 |
+| `gaslighting` | 63.6% | 70.0% | 66.7% | 10 |
+| `guilt_tripping` | 70.0% | 70.0% | 70.0% | 10 |
+| `emotional_blackmail` | 83.3% | 100.0% | 90.9% | 10 |
+| `emotional_pressure` | 62.5% | 50.0% | 55.6% | 10 |
+| `blame_shifting` | 66.7% | 80.0% | 72.7% | 10 |
+
+These metrics may vary if the dataset or dependency versions change. Accuracy can hide uneven performance in smaller or real-world populations, while a macro F1 gives each label equal weight.
+
+The model uses the following conservative linear configuration:
+
+- TF-IDF unigrams and bigrams
+- Sublinear term frequency
+- Balanced logistic regression
+- `C=1.0`
+- Maximum 2,000 iterations
+- Fixed random seed 42
+
+Parameter comparisons with stronger or weaker regularization, trigrams, character n-grams, Naive Bayes, and linear-SVM-style alternatives did not justify a more complex default. The model is intentionally small and interpretable rather than tuned to a synthetic dataset.
+
+## Website Features
+
+The Next.js interface under `manipulation-detector-website/` provides:
+
+- A custom phrase/short-conversation text box, limited to 10,000 characters
+- CSV drag-and-drop or file browsing
+- An `Analyze data` button directly below the dataset dropzone
+- A separate `Analyze phrase` button
+- A downloadable and loadable 240-row training dataset
+- A downloadable and loadable 48-row balanced example with 8 rows per label
+- Model connection status
+- Per-row predicted pattern and confidence
+- Predicted pattern counts for CSV analysis
+- Optional provided-label comparison
+- Influential phrases for each individual prediction
+- An expandable **View all model scores** section sorted from highest to lowest
+- A bottom **View model statistics and key features** dropdown
+- Model-wide strongest TF-IDF words and word pairs grouped by all six labels
+- Holdout and repeated cross-validation statistics
+- A persistent bottom disclaimer explaining that predictions are not judgments about intent or harm
+
+In the all-scores display, the percentage is the model's class score. It is not a calibrated probability of manipulation, danger, intent, or truth. A score of 35% does not mean the model is "35% sure" in a real-world clinical sense.
+
 ## End-to-End Tutorial
 
 The following example assumes you are starting from the repository root and have activated the Python virtual environment.
@@ -470,7 +535,9 @@ manipulation-detector/
 |   |-- eda_analysis.py
 |   `-- cleaned dataset.csv
 |-- model/manipulation_detector/
-|   |-- data/sample.csv
+|   |-- data/
+|   |   |-- sample.csv
+|   |   `-- manipulation-sample.csv
 |   |-- models/
 |   |   |-- model.joblib
 |   |   `-- evaluation.json
@@ -613,3 +680,9 @@ SOFTWARE.
 ```
 
 The Kaggle dataset and any external datasets are governed by their own terms. Their licenses do not change because they are used with this project.
+
+## Responsible-use Disclaimer
+
+This project is a synthetic communication-pattern demonstration, not a diagnostic, forensic, clinical, legal, employment, or safety system. A prediction does not establish intent, truth, manipulation, danger, guilt, or psychological state. Influential phrases show statistical associations and are not causal explanations.
+
+Do not use the scores to discipline, diagnose, judge, or make decisions about a person. Avoid private or identifying text unless appropriate consent and safeguards are in place. Review predictions with context and qualified human judgment.
