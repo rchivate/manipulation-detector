@@ -20,6 +20,16 @@ type PredictionResults = { total: number; summary: Record<string, number>; predi
 type CustomPrediction = Prediction & { top_candidate: string; scores?: Record<string, number>; notice?: string };
 type KeyFeature = { phrase: string; weight: number };
 
+const isStaticPages = process.env.NEXT_PUBLIC_STATIC_EXPORT === 'true';
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+const predictUrl = `${basePath}/api/predict`;
+const trainingSampleUrl = isStaticPages
+  ? `${basePath}/samples/sample.csv`
+  : `${basePath}/api/sample-data`;
+const balancedSampleUrl = isStaticPages
+  ? `${basePath}/samples/manipulation-sample.csv`
+  : `${basePath}/api/sample-data?example=balanced`;
+
 function countCsvRecords(contents: string): CsvOverview {
   let quoted = false;
   let rows = 0;
@@ -58,7 +68,7 @@ export default function Home() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [overview, setOverview] = useState<CsvOverview | null>(null);
-  const [modelStatus, setModelStatus] = useState<ModelStatus>('checking');
+  const [modelStatus, setModelStatus] = useState<ModelStatus>(isStaticPages ? 'disconnected' : 'checking');
   const [analysisState, setAnalysisState] = useState<AnalysisState>('idle');
   const [message, setMessage] = useState('');
   const [results, setResults] = useState<PredictionResults | null>(null);
@@ -70,7 +80,9 @@ export default function Home() {
   const [keyFeatures, setKeyFeatures] = useState<Record<string, KeyFeature[]>>({});
 
   useEffect(() => {
-    fetch('/api/predict')
+    if (isStaticPages) return;
+
+    fetch(predictUrl)
       .then((response) => response.json())
       .then((data: { configured?: boolean; keyFeatures?: Record<string, KeyFeature[]> }) => {
         setModelStatus(data.configured ? 'connected' : 'disconnected');
@@ -108,7 +120,7 @@ export default function Home() {
     void selectFile(event.dataTransfer.files[0]);
   }
 
-  async function loadSample(url = '/api/sample-data', filename = 'manipulation-synthetic.csv') {
+  async function loadSample(url = trainingSampleUrl, filename = 'manipulation-synthetic.csv') {
     const response = await fetch(url);
     const sample = new File([await response.blob()], filename, { type: 'text/csv' });
     await selectFile(sample);
@@ -121,7 +133,7 @@ export default function Home() {
     setCustomPrediction(null);
 
     try {
-      const response = await fetch('/api/predict', {
+      const response = await fetch(predictUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: customText, threshold: 0.25 }),
@@ -145,7 +157,7 @@ export default function Home() {
     formData.append('file', file);
 
     try {
-      const response = await fetch('/api/predict', { method: 'POST', body: formData });
+      const response = await fetch(predictUrl, { method: 'POST', body: formData });
       const responseText = await response.text();
       let responseData: unknown = responseText;
       try {
@@ -375,7 +387,7 @@ export default function Home() {
                     </article>
                   ))}
                 </div>
-                <p className="result-disclaimer">Synthetic demonstration model. The percentage is the model's strongest class score, not a probability of intent or harm. Predictions are language-pattern signals, not conclusions about intent.</p>
+                <p className="result-disclaimer">Synthetic demonstration model. The percentage is the model&apos;s strongest class score, not a probability of intent or harm. Predictions are language-pattern signals, not conclusions about intent.</p>
               </section>
             )}
             {analysisState === 'complete' && !results && (
@@ -392,20 +404,20 @@ export default function Home() {
               <div className="sample-file">
                 <div className="sample-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.75h8l4 4v12.5H6zM14 4v4h4M9 12h6M9 15h6" /></svg></div>
                 <div className="sample-file-copy"><strong>Training dataset</strong><span>240 labeled rows · 6 patterns</span></div>
-                <a className="download-link" href="/api/sample-data" download aria-label="Download 240-row training dataset" title="Download training dataset">
+                <a className="download-link" href={trainingSampleUrl} download aria-label="Download 240-row training dataset" title="Download training dataset">
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 15v2h12v-2" /></svg>
                 </a>
               </div>
-              <button className="sample-button" type="button" onClick={() => loadSample('/api/sample-data', 'manipulation-synthetic.csv')}>Load training dataset <span aria-hidden="true">→</span></button>
+              <button className="sample-button" type="button" onClick={() => loadSample(trainingSampleUrl, 'manipulation-synthetic.csv')}>Load training dataset <span aria-hidden="true">→</span></button>
 
               <div className="sample-file">
                 <div className="sample-file-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.75h8l4 4v12.5H6zM14 4v4h4M9 12h6M9 15h6" /></svg></div>
                 <div className="sample-file-copy"><strong>Balanced example file</strong><span>48 labeled rows · 8 per pattern</span></div>
-                <a className="download-link" href="/api/sample-data?example=balanced" download aria-label="Download 48-row balanced example" title="Download balanced example">
+                <a className="download-link" href={balancedSampleUrl} download aria-label="Download 48-row balanced example" title="Download balanced example">
                   <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10m0 0 4-4m-4 4L6 9M4 15v2h12v-2" /></svg>
                 </a>
               </div>
-              <button className="sample-button" type="button" onClick={() => loadSample('/api/sample-data?example=balanced', 'manipulation-sample.csv')}>Load balanced example <span aria-hidden="true">→</span></button>
+              <button className="sample-button" type="button" onClick={() => loadSample(balancedSampleUrl, 'manipulation-sample.csv')}>Load balanced example <span aria-hidden="true">→</span></button>
             </div>
           </aside>
         </section>
@@ -413,7 +425,7 @@ export default function Home() {
         {modelStatus === 'disconnected' && (
           <div className="connection-note" role="status">
             <span className="connection-icon" aria-hidden="true">!</span>
-            <p><strong>Model not connected</strong><span> · Configure <code>MODEL_API_URL</code> to enable analysis.</span></p>
+            <p><strong>Model not connected</strong><span>{isStaticPages ? ' · GitHub Pages serves a static demo and cannot run the Python prediction service.' : ' · Start the Next.js app with its Python model service to enable analysis.'}</span></p>
           </div>
         )}
 

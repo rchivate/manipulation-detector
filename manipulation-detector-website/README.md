@@ -2,6 +2,8 @@
 
 Signal is the Next.js interface for the local communication-pattern classifier in `../model/manipulation_detector`.
 
+Live static demo: [https://rchivate.github.io/manipulation-detector/](https://rchivate.github.io/manipulation-detector/). GitHub Pages cannot run the Python-backed prediction API, so analysis is available when running the app locally or on a server runtime.
+
 ## Features
 
 - Upload or drag-and-drop a CSV

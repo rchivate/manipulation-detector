@@ -23,6 +23,8 @@ Manipulation Detector uses TF-IDF features and logistic regression to classify t
 
 The project includes a Python model, a FastAPI text interface, a CSV prediction CLI, and a Next.js web interface.
 
+**Live website:** [https://rchivate.github.io/manipulation-detector/](https://rchivate.github.io/manipulation-detector/)
+
 > [!IMPORTANT]
 > This is a synthetic demonstration, not a clinical or forensic tool. Predictions describe statistical language patterns and cannot establish intent, truth, danger, or a person's psychological state. Do not use them for diagnosis, employment decisions, discipline, or safety decisions.
 
@@ -628,7 +630,7 @@ npm ci
 
 ### Static deployment
 
-The Next.js prediction routes start a local Python process, so they require a server runtime. Static hosting cannot execute `app/api/predict/route.ts` or `app/api/sample-data/route.ts`. Deploy the website to a Python-and-Node-capable server or adapt it to a separately hosted model API.
+The GitHub Pages deployment is a static export under `/manipulation-detector`. It serves the interface and downloadable sample datasets, but cannot run the Next.js prediction routes or the Python model. The live Pages site therefore does not perform predictions. Run the website locally using the steps above, or deploy the full app and Python model to a server runtime to enable analysis.
 
 ## Team
 
