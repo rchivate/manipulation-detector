@@ -1,6 +1,7 @@
 """SageMaker-packaged copy of the project's text model contract."""
 
 import re
+from collections import Counter
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -90,4 +91,64 @@ def predict_text(model: Pipeline, text: str, threshold: float = 0.25) -> dict:
             "Pattern classification only; context and intent cannot be established "
             "from text alone. Not professional advice."
         ),
+    }
+
+
+def predict_batch(model: Pipeline, records: list[dict], threshold: float = 0.25) -> dict:
+    """Classify up to 500 CSV records in one vectorized endpoint request."""
+    if not records or len(records) > 500:
+        raise ValueError("Provide between 1 and 500 records.")
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)):
+        raise ValueError("threshold must be a number between 0 and 1.")
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between 0 and 1.")
+
+    texts = [clean_text(record.get("text")) for record in records]
+    classifier = model.named_steps["classifier"]
+    vectorizer = model.named_steps["tfidf"]
+    probabilities = model.predict_proba(texts)
+    feature_rows = vectorizer.transform(texts)
+    terms = vectorizer.get_feature_names_out()
+    predictions = []
+
+    for row_index, (record, text, row_scores) in enumerate(
+        zip(records, texts, probabilities), start=1
+    ):
+        class_index = int(np.argmax(row_scores))
+        top_candidate = str(classifier.classes_[class_index])
+        confidence = float(row_scores[class_index])
+        sparse_row = feature_rows.getrow(row_index - 1).tocoo()
+        weights = classifier.coef_[class_index]
+        candidates = [
+            (str(terms[column]), float(value * weights[column]))
+            for column, value in zip(sparse_row.col, sparse_row.data)
+            if value * weights[column] > 0
+        ]
+        candidates.sort(key=lambda item: item[1], reverse=True)
+
+        prediction = {
+            "row": row_index,
+            "text": text,
+            "label": top_candidate if confidence >= threshold else "uncertain",
+            "top_candidate": top_candidate,
+            "confidence": round(confidence, 4),
+            "scores": {
+                str(label): round(float(score), 4)
+                for label, score in zip(classifier.classes_, row_scores)
+            },
+            "influential_phrases": [
+                {"phrase": phrase, "contribution": round(score, 4)}
+                for phrase, score in candidates[:5]
+            ],
+        }
+        expected_label = record.get("expected_label")
+        if expected_label:
+            prediction["expected_label"] = expected_label
+        predictions.append(prediction)
+
+    label_counts = Counter(prediction["label"] for prediction in predictions)
+    return {
+        "total": len(predictions),
+        "summary": dict(sorted(label_counts.items())),
+        "predictions": predictions,
     }

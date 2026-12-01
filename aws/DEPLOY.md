@@ -1,6 +1,6 @@
 # AWS SAM deployment
 
-This deployment creates an hourly S3 data ingester, a public API Gateway `POST /predict` route, and a Lambda that calls a SageMaker endpoint. The workspace did not contain a standalone external data API script; set `ApiUrl` to the HTTPS API you own. No API credentials are currently configured, so the endpoint must allow the request or be extended to use your chosen secret store.
+This deployment creates an S3 data ingester, a public API Gateway `POST /predict` route, and a Lambda that calls a SageMaker endpoint. The workspace did not contain a standalone external data API script. Set `ApiUrl` to a public unauthenticated HTTPS API you own to enable hourly ingestion; leaving it empty keeps the schedule disabled until a source is available.
 
 ## What the API must return
 
@@ -19,17 +19,17 @@ The bundled CSVs are synthetic demo data. For initial testing, upload the labele
 - Permission for the SageMaker SDK caller to upload its small source bundle to the SageMaker default S3 bucket
 - SageMaker training and endpoint instance capacity/quota in the selected region
 
-Configure credentials in PowerShell (replace the region and API URL):
+Configure credentials in PowerShell. Leave `API_URL` empty if you do not have an ingestion API yet:
 
 ```powershell
 aws configure
 aws sts get-caller-identity
 $env:AWS_REGION = "us-east-1"
-$env:API_URL = "https://api.example.com/v1/labeled-data"
+$env:API_URL = ""
 $env:SAGEMAKER_ENDPOINT_NAME = "communication-pattern-endpoint"
 ```
 
-`API_URL` is a placeholder. Replace it with your HTTPS endpoint before deployment. The current ingestion code sends an unauthenticated GET request; do not put credentials in the URL.
+When set, `API_URL` must be a public HTTPS endpoint that accepts an unauthenticated GET request; do not put credentials in the URL.
 
 ## Build and deploy the SAM stack
 
@@ -42,7 +42,7 @@ sam build --template-file aws/template.yaml
 sam deploy --guided --template-file .aws-sam/build/template.yaml --stack-name communication-pattern-detector --region $env:AWS_REGION --capabilities CAPABILITY_IAM --parameter-overrides ApiUrl=$env:API_URL SageMakerEndpointName=$env:SAGEMAKER_ENDPOINT_NAME
 ```
 
-During `sam deploy --guided`, accept or choose the stack's change-set confirmation and save the prompted defaults if desired. The stack creates the private S3 bucket, hourly EventBridge rule, both Lambda functions, REST API, CloudWatch log groups, and the scoped SageMaker execution role. The API's default browser origin is `https://rchivate.github.io`; set the `AllowedOrigin` parameter if your frontend uses another origin.
+During `sam deploy --guided`, accept or choose the stack's change-set confirmation and save the prompted defaults if desired. The stack creates the private S3 bucket, EventBridge rule, both Lambda functions, REST API, CloudWatch log groups, and the scoped SageMaker execution role. The hourly rule is disabled while `API_URL` is empty and enabled when a URL is provided. The API's default browser origin is `https://rchivate.github.io`; set the `AllowedOrigin` parameter if your frontend uses another origin.
 
 Retrieve the stack outputs:
 
@@ -84,6 +84,12 @@ The Lambda stack was configured with the endpoint name above. If you choose a di
 sam build --template-file aws/template.yaml
 sam deploy --template-file .aws-sam/build/template.yaml --stack-name communication-pattern-detector --region $env:AWS_REGION --capabilities CAPABILITY_IAM --parameter-overrides ApiUrl=$env:API_URL SageMakerEndpointName=$env:SAGEMAKER_ENDPOINT_NAME AllowedOrigin=https://rchivate.github.io
 ```
+
+## Connect the GitHub Pages site
+
+The website's static build calls API Gateway only when `NEXT_PUBLIC_PREDICTION_API_URL` is set. In GitHub, open **Settings → Secrets and variables → Actions → Variables**, add a repository variable named `PREDICTION_API_URL`, and set its value to the `PredictionApiUrl` CloudFormation output (the base URL ending in `/Prod`, without `/predict`). This URL is public configuration, not a credential. The Pages workflow passes the variable to the static build.
+
+After setting it, rerun **Deploy Next.js site to Pages** in the Actions tab. The browser checks `GET /health`; the UI enables analysis only when the SageMaker endpoint is `InService`. Text predictions use JSON; CSV analysis uploads CSV text and is limited to 3 MB and 500 rows in the static AWS-connected site. API Gateway CORS allows `https://rchivate.github.io` by default.
 
 ## Call the prediction API
 

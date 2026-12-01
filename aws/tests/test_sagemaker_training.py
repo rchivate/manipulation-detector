@@ -49,10 +49,26 @@ class SageMakerTrainingTests(unittest.TestCase):
             )
             prediction = predict_fn(request, model)
             serialized, content_type = output_fn(prediction, "application/json")
+            batch_request = input_fn(
+                json.dumps(
+                    {
+                        "records": [
+                            {
+                                "text": "I remember our meeting differently.",
+                                "expected_label": "healthy",
+                            }
+                        ]
+                    }
+                ),
+                "application/json",
+            )
+            batch_prediction = predict_fn(batch_request, model)
 
             self.assertEqual(report["dataset_rows"], 240)
             self.assertEqual(content_type, "application/json")
             self.assertIn(json.loads(serialized)["top_candidate"], report["labels"])
+            self.assertEqual(batch_prediction["total"], 1)
+            self.assertEqual(batch_prediction["predictions"][0]["expected_label"], "healthy")
             self.assertTrue((root / "model" / "model.joblib").is_file())
             self.assertTrue((root / "evaluation" / "evaluation.json").is_file())
 
