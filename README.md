@@ -42,6 +42,7 @@ The project includes a Python model, a FastAPI text interface, a CSV prediction 
 - [Configuration](#configuration)
 - [Project Structure](#project-structure)
 - [Dataset and Research Limitations](#dataset-and-research-limitations)
+- [AWS SAM Deployment](#aws-sam-deployment)
 - [Troubleshooting](#troubleshooting)
 - [Team](#team)
 - [License](#license)
@@ -630,7 +631,18 @@ npm ci
 
 ### Static deployment
 
-The GitHub Pages deployment is a static export under `/manipulation-detector`. It serves the interface and downloadable sample datasets, but cannot run the Next.js prediction routes or the Python model. The live Pages site therefore does not perform predictions. Run the website locally using the steps above, or deploy the full app and Python model to a server runtime to enable analysis.
+The GitHub Pages deployment is a static export under `/manipulation-detector`. It serves the interface and downloadable sample datasets, but cannot run the Next.js prediction routes or the Python model. The live Pages site therefore does not perform predictions. Run the website locally using the steps above, or use the AWS inference API described below.
+
+## AWS SAM Deployment
+
+The optional [AWS deployment](aws/DEPLOY.md) provides a separate serverless ingestion and prediction API:
+
+- EventBridge invokes an ingestion Lambda hourly; it archives the configured HTTPS API response in a private, encrypted S3 bucket.
+- A SageMaker training job reads labeled CSV, JSON, or JSON Lines data from S3, trains the project's six-class TF-IDF/logistic-regression pipeline, and writes model artifacts to S3.
+- A SageMaker endpoint serves predictions through an API Gateway `POST /predict` route and an inference Lambda.
+- Lambda logs and SageMaker training logs are available in CloudWatch.
+
+The workspace does not include a standalone external data API client. Configure `ApiUrl` with your own HTTPS endpoint. Training records must have `text` and `label` fields and include examples for all six supported labels; the bundled dataset is synthetic demo data. The prediction API is public and unauthenticated by default, so add access controls before using it with private text. See [aws/DEPLOY.md](aws/DEPLOY.md) for prerequisites, exact deployment commands, API usage, and cleanup instructions.
 
 ## Team
 
